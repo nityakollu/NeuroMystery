@@ -9,6 +9,72 @@ University of Maryland, Baltimore County
 
 skollu1@umbc.edu, sdunphy1@umbc.edu, bfittro1@umbc.edu
 
+## How to Run the Demo
+
+You need Python 3.12 or newer. An OpenAI API key is optional: without one, the game uses its built-in keyword parser.
+
+1. Clone the repository and open the project folder.
+
+   ```
+   git clone https://github.com/nityakollu/NeuroMystery.git
+   cd NeuroMystery
+   ```
+
+2. Install the dependencies.
+
+   ```
+   python -m pip install -r requirements.txt
+   ```
+
+3. (Optional) Turn on the LLM. Copy the example settings file:
+
+   ```
+   cp .env.example .env
+   ```
+
+   On Windows Command Prompt, use `copy .env.example .env` instead. Open `.env` and paste your OpenAI API key after `OPENAI_API_KEY=`. To use a different model than the default in `llm/client.py`, uncomment the `OPENAI_MODEL=` line and add the model name. `.env` is listed in `.gitignore`, so your key is never committed.
+
+4. Start the game.
+
+   ```
+   streamlit run app.py
+   ```
+
+   Streamlit opens the game in your browser, usually at http://localhost:8501. The line under the title says **LLM: on** or **LLM: off**, so you can tell which parser is active. If the LLM call fails (no network, bad key, unknown model), the game logs a warning in the terminal and falls back to the keyword parser.
+
+5. Run the tests (optional).
+
+   ```
+   python -m pytest -q
+   python tools/check_mystery.py
+   ```
+
+   The test suite uses a fake LLM, so it needs no API key. `check_mystery.py` plays every path through the mystery and confirms every room and clue can be reached and the case can be solved.
+
+## How to Play
+
+You start in the Entrance Hall of Blackwood Manor. Your goal is to work out what happened to Arthur Blackwood and prove it with evidence.
+
+| Action | Example command | What it does |
+| --- | --- | --- |
+| Move | `go to the library` | Walk to a connected room. The Secret Passage starts locked. |
+| Look | `look around` | Describe the room and who is in it. |
+| Search | `search the room` | Find any clues in the current room. |
+| Ask | `ask eleanor about the library` | Hear what a ghost says about a topic. Some topics only open up later. |
+| Confront | `confront eleanor about the torn glove` | Challenge a ghost with a clue you found that contradicts something they told you. |
+| Solve | `solve: Arthur wasn't murdered, he escaped through the passage` | State your theory. It has to be right and backed by reliable evidence. |
+
+With the LLM on, you can also type naturally, for example "Eleanor, were you in here the night Arthur disappeared?" With it off, stick to the command forms above.
+
+The sidebar keeps track of your case:
+
+- **Evidence**: clues you have found. A clue shown to be misleading is marked "(misleading)".
+- **Contradictions**: conflicts between a ghost's statement and your evidence. Confronting the ghost reveals whether it was a lie, a mistaken memory, or misleading evidence.
+- **Statements**: everything the ghosts have told you, including revised stories.
+- **Locations**: rooms you can reach. Locked rooms show as "Unknown Location".
+
+The ghosts stay in their rooms: Eleanor in the Library, Thomas in Arthur's Study, and Clara in the Drawing Room. Click **Restart Investigation** to start over.
+
 ## 1. Project Description
 
 NeuroMystery is an interactive haunted-mansion mystery game which is both natural language and symbolic reasoning based. The player is an investigator who is tasked to investigate Blackwood Manor, which was the home of the previous owner, Arthur Blackwood, who mysteriously vanished. There are three ghosts in the mansion that are still related to that night. Player roams around different rooms, finds physical clues, asks members of the ghost set and combines their answers to try and piece together what could have happened to Arthur.
@@ -69,7 +135,7 @@ The prototype is based on a deterministic natural-language action parser that tr
 
 For example:
 
-> “Talk to Eleanor about the ripped up glove”
+> “Confront Eleanor about the torn glove”
 
 is converted into:
 
