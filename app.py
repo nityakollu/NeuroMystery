@@ -1,5 +1,13 @@
+import os
+from pathlib import Path
+
 import streamlit as st
+from dotenv import load_dotenv
+
 from game.engine import GameEngine
+
+load_dotenv(Path(__file__).resolve().parent / ".env")
+LLM_ON = bool(os.getenv("OPENAI_API_KEY"))
 
 
 # --------------------------------------------------
@@ -18,7 +26,7 @@ st.set_page_config(
 # --------------------------------------------------
 
 if "game" not in st.session_state:
-    st.session_state.game = GameEngine()
+    st.session_state.game = GameEngine(use_llm=LLM_ON)
 
 if "history" not in st.session_state:
     st.session_state.history = [
@@ -93,10 +101,12 @@ def _format_result_body(result):
         return text
 
     if result_type == "question":
-        text = (
-            f"**{result['character']}**\n\n"
-            f"“{result['response']}”"
-        )
+        text = f"**{result['character']}**\n\n"
+
+        if result.get("reaction"):
+            text += f"*{result['reaction']}*\n\n"
+
+        text += f"“{result['response']}”"
 
         for contradiction in result.get("contradictions", []):
             text += (
@@ -130,6 +140,17 @@ def submit_action():
 
     result = game.process(player_input)
 
+    if LLM_ON and result.get("success") and result.get("type") == "question":
+        from llm.dialogue import DialogueGenerator
+        character = game.state.get_character(result["character_id"])
+        styled = DialogueGenerator().generate(
+            character["name"],
+            character.get("personality", ""),
+            result["response"],
+            player_input
+        )
+        result["reaction"] = styled["reaction"]
+
     st.session_state.history.append({
         "role": "game",
         "text": format_result(result)
@@ -144,6 +165,10 @@ def submit_action():
 
 st.title("🕯️ NeuroMystery")
 st.caption("The Blackwood Manor Disappearance")
+st.caption(
+    "LLM: on" if LLM_ON
+    else "LLM: off (add OPENAI_API_KEY to .env to turn it on)"
+)
 
 st.markdown(
     """
@@ -273,7 +298,7 @@ with sidebar:
     st.divider()
 
     if st.button("Restart Investigation"):
-        st.session_state.game = GameEngine()
+        st.session_state.game = GameEngine(use_llm=LLM_ON)
         st.session_state.history = [
             {
                 "role": "game",

@@ -15,9 +15,15 @@ class GameEngine:
  
     ACTIONS = ("look", "move", "search", "question", "confront", "solve")
  
-    def __init__(self, mystery_path=None):
+    def __init__(self, mystery_path=None, use_llm=False, llm_client=None):
         self.state = GameState(mystery_path)
         self.parser = ActionParser(self.state.mystery)
+        self.interpreter = None
+
+        if use_llm:
+            # Imported here so the game and tests run without openai installed.
+            from llm.interpreter import LLMInterpreter
+            self.interpreter = LLMInterpreter(self.state, llm_client)
  
     # --------------------------------------------------
     # Pipeline
@@ -25,7 +31,7 @@ class GameEngine:
  
     def process(self, player_input):
         self.state.turn += 1
-        parsed = self.parser.parse(player_input)
+        parsed = (self.interpreter or self.parser).parse(player_input)
         return self.execute(parsed)
  
     def execute(self, action):
