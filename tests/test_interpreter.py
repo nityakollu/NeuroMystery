@@ -155,3 +155,20 @@ def test_unknown_input_does_not_trigger_fallback(game):
     }
 
     assert interpreter.last_source == "llm"
+
+
+def test_engine_uses_llm_when_enabled():
+    client = MockLLMClient(json.dumps({"action": "move", "room": "library"}))
+    game = GameEngine(use_llm=True, llm_client=client)
+
+    result = game.process("take me to the room with all the books")
+
+    assert result["success"] and result["room"] == "Library"
+    assert game.interpreter.last_source == "llm"
+
+
+def test_engine_falls_back_when_llm_fails():
+    game = GameEngine(use_llm=True, llm_client=FailingLLMClient())
+
+    assert game.process("go to the library")["room"] == "Library"
+    assert game.interpreter.last_source == "fallback"
