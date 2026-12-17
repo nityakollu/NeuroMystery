@@ -20,10 +20,11 @@ You need Python 3.12 or newer. An OpenAI API key is optional: without one, the g
    cd NeuroMystery
    ```
 
-2. Install the dependencies.
+2. Install the dependencies. Best to use python environment (venv)
 
    ```
    python -m pip install -r requirements.txt
+   
    ```
 
 3. (Optional) Turn on the LLM. Copy the example settings file:
